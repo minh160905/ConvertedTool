@@ -1,0 +1,48 @@
+{
+  "name": "japanese-text-converter",
+  "version": "1.0.0",
+  "description": "Chuyển đổi văn bản tiếng Nhật viết dọc (tate-gumi) sang ngang (yoko-gumi) & hỗ trợ PDF",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis --x64"
+  },
+  "keywords": [
+    "japanese",
+    "tategaki",
+    "converter",
+    "pdf",
+    "ocr"
+  ],
+  "author": "minh160905",
+  "license": "MIT",
+  "build": {
+    "appId": "com.minh160905.japanese-converter",
+    "productName": "JapaneseTextConverter",
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "artifactName": "${productName}_v${version}_Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Japanese Text Converter"
+    },
+    "files": [
+      "index.html",
+      "app.js",
+      "pdf-module.js",
+      "style.css",
+      "main.js"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3"
+  }
+}
