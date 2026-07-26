@@ -40,10 +40,32 @@ async function loadPDFJS() {
 }
 
 async function loadTesseract() {
+  if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') {
+    return window.Tesseract;
+  }
   if (_tessLib) return _tessLib;
   setPdfStatus('📦 Đang tải Tesseract OCR (~10MB lần đầu)...');
-  _tessLib = await import(TESS_URL);
-  return _tessLib;
+  try {
+    const mod = await import(TESS_URL);
+    _tessLib = mod;
+    return _tessLib;
+  } catch (err) {
+    if (window.Tesseract) return window.Tesseract;
+    throw err;
+  }
+}
+
+function getCreateWorkerFn(tess) {
+  if (typeof window.Tesseract?.createWorker === 'function') {
+    return window.Tesseract.createWorker.bind(window.Tesseract);
+  }
+  if (typeof tess?.createWorker === 'function') {
+    return tess.createWorker.bind(tess);
+  }
+  if (typeof tess?.default?.createWorker === 'function') {
+    return tess.default.createWorker.bind(tess.default);
+  }
+  throw new Error('Thư viện Tesseract OCR chưa được tải đầy đủ. Hãy làm mới trang và thử lại.');
 }
 
 /* ══════════════════════════════════════════
@@ -188,7 +210,8 @@ async function processPDF(file, opts = {}) {
       const tess = await loadTesseract();
       if (_abortFlag) return;
       setPdfStatus('🤖 Khởi tạo engine OCR (jpn_vert)...');
-      tessWorker = await tess.createWorker('jpn_vert', 1, {
+      const createWorkerFn = getCreateWorkerFn(tess);
+      tessWorker = await createWorkerFn('jpn_vert', 1, {
         logger: m => {
           if (m.status === 'recognizing text') {
             const pct = Math.round((m.progress || 0) * 100);
