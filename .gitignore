@@ -1,0 +1,13 @@
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Temporary & Log files
+*.log
+.tmp/
+temp/
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.swp

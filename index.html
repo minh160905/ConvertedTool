@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>縦書き変換 – Chuyển đổi văn bản Nhật Bản dọc → ngang</title>
+  <meta name="description" content="Công cụ chuyển đổi văn bản tiếng Nhật viết theo chiều dọc (tate-gumi) sang chiều ngang (yoko-gumi) dễ đọc cho người Việt Nam." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Background ambient blobs -->
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+  <div class="bg-blob blob-3"></div>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo-group">
+        <div class="logo-icon">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Torii gate simplified -->
+            <rect x="4" y="8" width="40" height="4" rx="2" fill="url(#g1)"/>
+            <rect x="6" y="4" width="36" height="4" rx="2" fill="url(#g1)"/>
+            <rect x="8" y="12" width="4" height="32" rx="2" fill="url(#g1)"/>
+            <rect x="36" y="12" width="4" height="32" rx="2" fill="url(#g1)"/>
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f472b6"/>
+                <stop offset="100%" stop-color="#818cf8"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <h1 class="app-title">縦書き変換</h1>
+          <span class="app-subtitle">Bộ chuyển đổi văn bản dọc Nhật Bản</span>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <button class="nav-btn active" id="navConvert" onclick="showTab('convert')">🔄 Chuyển đổi</button>
+        <button class="nav-btn" id="navPdf"     onclick="showTab('pdf')">📄 PDF</button>
+        <button class="nav-btn" id="navGuide"   onclick="showTab('guide')">📖 Hướng dẫn</button>
+        <button class="nav-btn" id="navAbout"   onclick="showTab('about')">ℹ️ Giới thiệu</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="app-main">
+
+    <!-- TAB: CONVERT -->
+    <section id="tabConvert" class="tab-panel active">
+
+      <!-- EXPLAINER BANNER -->
+      <div class="explainer-banner">
+        <div class="explainer-icon">縦</div>
+        <div class="explainer-content">
+          <p class="explainer-title">Văn bản Nhật dọc (Tate-gumi 縦組み)</p>
+          <p class="explainer-desc">Chữ viết dọc từ <strong>trên → xuống</strong>, đọc cột từ <strong>phải → trái</strong>. 
+          Paste văn bản vào bên trái để chuyển đổi sang dạng ngang dễ đọc.</p>
+        </div>
+        <div class="explainer-arrow">→</div>
+        <div class="explainer-icon">横</div>
+      </div>
+
+      <!-- CONVERSION MODE SELECTOR -->
+      <div class="mode-selector">
+        <span class="mode-label">Chế độ chuyển đổi:</span>
+        <div class="mode-options">
+          <label class="mode-option" title="Mỗi dòng là một cột, đọc từ dòng cuối đến dòng đầu">
+            <input type="radio" name="mode" value="lines-rtl" id="modeLinesRtl" checked />
+            <span class="mode-chip">
+              <span class="mode-chip-icon">📋</span>
+              Mỗi dòng = 1 cột (P→T)
+            </span>
+          </label>
+          <label class="mode-option" title="Văn bản liên tục, tái cấu trúc theo số cột">
+            <input type="radio" name="mode" value="grid" id="modeGrid" />
+            <span class="mode-chip">
+              <span class="mode-chip-icon">⊞</span>
+              Lưới ký tự (OCR)
+            </span>
+          </label>
+          <label class="mode-option" title="Đảo ngược thứ tự các đoạn">
+            <input type="radio" name="mode" value="reverse-para" id="modeRevPara" />
+            <span class="mode-chip">
+              <span class="mode-chip-icon">↩</span>
+              Đảo đoạn văn
+            </span>
+          </label>
+          <label class="mode-option" title="Đọc chiều dọc: từng ký tự theo cột">
+            <input type="radio" name="mode" value="char-grid" id="modeCharGrid" />
+            <span class="mode-chip">
+              <span class="mode-chip-icon">🔡</span>
+              Lưới ký tự dọc
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <!-- GRID MODE SETTINGS -->
+      <div class="grid-settings" id="gridSettings" style="display:none;">
+        <label class="setting-item">
+          <span>Số cột:</span>
+          <input type="number" id="colCount" value="10" min="1" max="50" class="num-input" />
+        </label>
+        <label class="setting-item">
+          <span>Hướng cột:</span>
+          <select id="colDir" class="sel-input">
+            <option value="rtl">Phải → Trái (Japanese)</option>
+            <option value="ltr">Trái → Phải</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- DUAL PANEL -->
+      <div class="dual-panel">
+
+        <!-- INPUT PANEL -->
+        <div class="panel panel-input">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="panel-badge input-badge">INPUT</span>
+              <span>Văn bản gốc (縦書き)</span>
+            </div>
+            <div class="panel-actions">
+              <button class="icon-btn" title="Dán từ clipboard" onclick="pasteFromClipboard()" id="btnPaste">
+                📋 Dán
+              </button>
+              <button class="icon-btn" title="Xóa nội dung" onclick="clearInput()" id="btnClear">
+                🗑 Xóa
+              </button>
+              <button class="icon-btn" title="Tải ví dụ mẫu" onclick="loadSample()" id="btnSample">
+                📄 Mẫu
+              </button>
+            </div>
+          </div>
+
+          <!-- Vertical preview toggle -->
+          <div class="preview-toggle">
+            <label class="toggle-wrap">
+              <input type="checkbox" id="showVertical" onchange="toggleVerticalPreview(this.checked)" />
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Hiển thị dạng dọc (縦書き)</span>
+            </label>
+          </div>
+
+          <div class="textarea-wrap" id="inputWrap">
+            <textarea
+              id="inputText"
+              class="text-area"
+              placeholder="Paste văn bản tiếng Nhật dọc vào đây...&#10;&#10;Ví dụ: Văn bản từ sách, tạp chí Nhật cổ, OCR tài liệu cũ..."
+              oninput="onInputChange()"
+              spellcheck="false"
+            ></textarea>
+            <div id="verticalPreview" class="vertical-preview" style="display:none;"></div>
+          </div>
+
+          <div class="panel-footer">
+            <span class="char-count" id="inputCount">0 ký tự</span>
+            <span class="lang-hint" id="langHint"></span>
+          </div>
+        </div>
+
+        <!-- CONVERT BUTTON (center) -->
+        <div class="convert-center">
+          <button class="convert-btn" id="btnConvert" onclick="convertText()" title="Chuyển đổi (Ctrl+Enter)">
+            <span class="convert-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </span>
+            <span class="convert-label">変換<br/><small>Chuyển đổi</small></span>
+          </button>
+          <div class="auto-convert-wrap">
+            <label class="toggle-wrap small">
+              <input type="checkbox" id="autoConvert" onchange="toggleAuto(this.checked)" />
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Tự động</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- OUTPUT PANEL -->
+        <div class="panel panel-output">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="panel-badge output-badge">OUTPUT</span>
+              <span>Văn bản ngang (横書き)</span>
+            </div>
+            <div class="panel-actions">
+              <button class="icon-btn" title="Sao chép kết quả" onclick="copyOutput()" id="btnCopy">
+                📋 Sao chép
+              </button>
+              <button class="icon-btn" title="Tải xuống .txt" onclick="downloadOutput()" id="btnDownload">
+                💾 Tải xuống
+              </button>
+            </div>
+          </div>
+
+          <div class="textarea-wrap">
+            <div id="outputDisplay" class="text-area output-display" aria-live="polite">
+              <div class="output-placeholder">
+                <div class="placeholder-icon">変</div>
+                <p>Kết quả sẽ hiển thị ở đây</p>
+                <p class="placeholder-hint">Nhập văn bản và nhấn "Chuyển đổi"</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-footer">
+            <span class="char-count" id="outputCount">0 ký tự</span>
+            <span id="copyFeedback" class="copy-feedback"></span>
+          </div>
+        </div>
+
+      </div><!-- /dual-panel -->
+
+      <!-- DIFF / ANALYSIS SECTION -->
+      <div class="analysis-section" id="analysisSection" style="display:none;">
+        <div class="analysis-header">
+          <h2 class="analysis-title">📊 Phân tích văn bản</h2>
+          <button class="icon-btn" onclick="toggleAnalysis()">Thu gọn ▲</button>
+        </div>
+        <div class="analysis-grid" id="analysisGrid"></div>
+      </div>
+
+    </section>
+
+    <!-- TAB: GUIDE -->
+    <section id="tabGuide" class="tab-panel">
+      <div class="guide-container">
+        <h2 class="guide-heading">📖 Hướng dẫn sử dụng</h2>
+
+        <div class="guide-cards">
+          <div class="guide-card">
+            <div class="guide-card-num">1</div>
+            <div class="guide-card-body">
+              <h3>Hiểu về văn bản dọc Nhật (縦書き)</h3>
+              <p>Trong văn học, báo chí và sách cổ Nhật Bản, chữ được viết theo hàng <strong>dọc từ trên xuống dưới</strong> và đọc các cột từ <strong>phải sang trái</strong>.</p>
+              <div class="example-box">
+                <div class="example-vertical">
+                  <div class="ex-col">
+                    <span>日</span><span>本</span><span>語</span><span>は</span>
+                  </div>
+                  <div class="ex-col">
+                    <span>縦</span><span>書</span><span>き</span><span>で</span>
+                  </div>
+                  <div class="ex-col">
+                    <span>書</span><span>き</span><span>ま</span><span>す</span>
+                  </div>
+                </div>
+                <div class="example-arrow">→</div>
+                <div class="example-horizontal">
+                  <p>書きます縦書きで日本語は</p>
+                  <small>(Đọc: 日本語は縦書きで書きます)</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-num">2</div>
+            <div class="guide-card-body">
+              <h3>Chọn chế độ phù hợp</h3>
+              <table class="guide-table">
+                <thead>
+                  <tr><th>Chế độ</th><th>Khi nào dùng</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Mỗi dòng = 1 cột</strong></td>
+                    <td>Khi copy từ PDF/Word mà mỗi cột thành 1 dòng text</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Lưới ký tự (OCR)</strong></td>
+                    <td>Khi OCR ảnh chụp/scan ra text hỗn độn</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Đảo đoạn văn</strong></td>
+                    <td>Khi các đoạn văn bị đảo ngược thứ tự</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Lưới ký tự dọc</strong></td>
+                    <td>Văn bản ký tự thẳng đứng từng cột</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-num">3</div>
+            <div class="guide-card-body">
+              <h3>Quy trình làm việc</h3>
+              <ol class="guide-steps">
+                <li>📷 Chụp ảnh / quét tài liệu Nhật Bản dọc</li>
+                <li>🔍 Dùng Google Lens hoặc OCR để lấy text</li>
+                <li>📋 Paste text vào ô Input bên trái</li>
+                <li>⚙️ Chọn chế độ chuyển đổi phù hợp</li>
+                <li>🔄 Nhấn "Chuyển đổi" hoặc bật "Tự động"</li>
+                <li>📖 Đọc kết quả bên phải hoặc dịch sang tiếng Việt</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-tip">
+          <div class="tip-icon">💡</div>
+          <div>
+            <strong>Mẹo:</strong> Nhấn <kbd>Ctrl+Enter</kbd> để chuyển đổi nhanh. 
+            Bật "Tự động" để chuyển đổi ngay khi gõ. 
+            Dùng nút "Mẫu" để xem ví dụ minh họa.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: ABOUT -->
+    <section id="tabAbout" class="tab-panel">
+      <div class="about-container">
+        <div class="about-hero">
+          <div class="about-hero-icon">縦→横</div>
+          <h2>縦書き変換ツール</h2>
+          <p class="about-tagline">Công cụ chuyển đổi văn bản Nhật dọc sang ngang</p>
+        </div>
+
+        <div class="about-cards">
+          <div class="about-card">
+            <div class="about-card-icon">📌</div>
+            <h3>Mục đích</h3>
+            <p>Giúp người Việt Nam đọc và dịch thuật văn bản tiếng Nhật viết theo kiểu truyền thống <em>tate-gumi</em> (縦組み) — dọc từ trên xuống, phải sang trái.</p>
+          </div>
+          <div class="about-card">
+            <div class="about-card-icon">🛠</div>
+            <h3>Tính năng</h3>
+            <ul>
+              <li>4 chế độ chuyển đổi linh hoạt</li>
+              <li>Preview văn bản dạng dọc</li>
+              <li>Phân tích thống kê văn bản</li>
+              <li>Tải xuống kết quả .txt</li>
+              <li>Tự động chuyển đổi khi gõ</li>
+            </ul>
+          </div>
+          <div class="about-card">
+            <div class="about-card-icon">🔒</div>
+            <h3>Bảo mật</h3>
+            <p>Toàn bộ xử lý diễn ra <strong>ngay trên trình duyệt</strong> của bạn. Không có dữ liệu nào được gửi lên server. An toàn tuyệt đối.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════
+         TAB: PDF
+    ═══════════════════════════════ -->
+    <section id="tabPdf" class="tab-panel">
+
+      <!-- EXPLAINER -->
+      <div class="explainer-banner">
+        <div class="explainer-icon">PDF</div>
+        <div class="explainer-content">
+          <p class="explainer-title">Chuyển đổi trực tiếp từ file PDF</p>
+          <p class="explainer-desc">Hỗ trợ <strong>PDF có text layer</strong> (eBook, InDesign) và <strong>PDF scan</strong> (sách cũ, tạp chí chụp ảnh). Giới hạn 15 MB · OCR tối đa 20 trang.</p>
+        </div>
+        <div class="explainer-arrow">→</div>
+        <div class="explainer-icon" style="font-size:1.2rem">横書き</div>
+      </div>
+
+      <!-- DROP ZONE -->
+      <div id="pdfDropZone" class="pdf-drop-zone" role="button" tabindex="0" aria-label="Khu vực kéo thả file PDF">
+        <div class="drop-icon">📄</div>
+        <p class="drop-title">Kéo &amp; thả file PDF vào đây</p>
+        <p class="drop-hint">hoặc <span class="drop-link">click để chọn file</span></p>
+        <p class="drop-limit">Giới hạn: <strong>15 MB</strong> · PDF text hoặc PDF scan</p>
+      </div>
+      <input type="file" id="pdfFileInput" accept=".pdf,application/pdf" style="display:none" aria-hidden="true" />
+
+      <!-- FILE INFO -->
+      <div id="pdfFileInfo" class="pdf-file-info" style="display:none;">
+        <span class="file-badge">📄</span>
+        <div class="file-meta">
+          <span id="pdfFileName" class="file-name">filename.pdf</span>
+          <span id="pdfFileSize" class="file-size">0 MB</span>
+        </div>
+        <button class="icon-btn" onclick="document.getElementById('pdfFileInput').click()">🔄 Đổi file</button>
+      </div>
+
+      <!-- OPTIONS -->
+      <div class="pdf-options">
+        <label class="toggle-wrap" title="Dùng OCR để đọc trang ảnh/scan – chậm hơn, cần mạng lần đầu">
+          <input type="checkbox" id="pdfOcrToggle" />
+          <span class="toggle-slider"></span>
+          <span class="toggle-label">Bật OCR cho trang scan</span>
+        </label>
+        <span class="ocr-badge">🤖 Tesseract jpn_vert · Tối đa 20 trang</span>
+      </div>
+
+      <!-- ACTION ROW -->
+      <div class="pdf-btn-row">
+        <button id="pdfStartBtn"  class="pdf-start-btn"  style="display:none;">🚀 Bắt đầu chuyển đổi</button>
+        <button id="pdfCancelBtn" class="pdf-cancel-btn" style="display:none;">⛔ Hủy</button>
+      </div>
+
+      <!-- STATUS -->
+      <div id="pdfStatus" class="pdf-status"></div>
+      <div id="pdfError"  class="pdf-error"  style="display:none;"></div>
+
+      <!-- PROGRESS -->
+      <div id="pdfProgressWrap" class="pdf-progress-wrap" style="display:none;">
+        <div class="progress-header">
+          <span id="pdfProgressLabel" class="progress-label"></span>
+          <span class="progress-right">
+            <span id="pdfOcrSub"      class="ocr-sub"></span>
+            <span id="pdfProgressEta" class="progress-eta"></span>
+            <span id="pdfProgressPct" class="progress-pct">0%</span>
+          </span>
+        </div>
+        <div class="progress-track">
+          <div id="pdfProgressBar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- OUTPUT -->
+      <div id="pdfOutputSection" class="pdf-output-section" style="display:none;">
+        
+        <!-- OUTPUT HEADER -->
+        <div class="pdf-output-header">
+          <div class="pdf-output-title">
+            <span class="panel-badge output-badge">OUTPUT</span>
+            <span>Kết quả chuyển đổi theo đoạn</span>
+            <span id="pdfChunkBadge" class="pdf-chunk-badge" style="display:none;"></span>
+          </div>
+          <div id="pdfActionBtns" class="pdf-action-btns" style="display:none;">
+            <button id="pdfCopyBtn"        class="icon-btn" title="Sao chép đoạn hiện tại">📋 Sao chép đoạn này</button>
+            <button id="pdfDownloadBtn"    class="icon-btn" title="Tải đoạn hiện tại dưới dạng file .txt">💾 Tải đoạn (.txt)</button>
+            <button id="pdfZipDownloadBtn" class="icon-btn pdf-zip-btn" title="Tải tất cả các đoạn dưới dạng file .ZIP">📦 Tải ZIP (Tất cả)</button>
+            <button id="pdfSendBtn"        class="icon-btn pdf-send-btn" title="Gửi đoạn hiện tại sang bộ chuyển đổi thủ công">→ Gửi sang bộ chuyển đổi</button>
+          </div>
+        </div>
+
+        <!-- PAGINATION BAR -->
+        <div id="pdfPaginationBar" class="pdf-pagination-bar" style="display:none;">
+          <button id="pdfPrevChunkBtn" class="nav-arrow-btn" title="Đoạn trước (Mũi tên trái)">
+            ◄ Đoạn trước
+          </button>
+          <div class="pagination-center">
+            <select id="pdfChunkSelect" class="pdf-chunk-select" aria-label="Chọn đoạn văn bản"></select>
+            <span id="pdfChunkCharCount" class="pdf-chunk-char-count"></span>
+          </div>
+          <button id="pdfNextChunkBtn" class="nav-arrow-btn" title="Đoạn sau (Mũi tên phải)">
+            Đoạn sau ►
+          </button>
+        </div>
+
+        <!-- OUTPUT TEXT DISPLAY -->
+        <div id="pdfOutput" class="pdf-output" aria-live="polite" aria-label="Kết quả chuyển đổi PDF"></div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <!-- LIBRARIES & SCRIPTS -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="pdf-module.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
