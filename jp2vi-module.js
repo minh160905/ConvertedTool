@@ -2,7 +2,7 @@
  * jp2vi-module.js
  * Chức năng Dịch thuật Tiếng Nhật → Tiếng Việt Chuyên nghiệp
  * Chú trọng đặc biệt đến NGỮ CẢNH, HỆ THỐNG XƯNG HÔ và SẮC THÁI VĂN PHONG
- * Sử dụng Google Gemini API (Stream Output)
+ * Sử dụng Google Gemini API (Tự động thử Stream & Direct POST với Model Fallback)
  */
 
 'use strict';
@@ -10,8 +10,6 @@
 /* ══════════════════════════════════════════
    CONSTANTS & STATE
 ══════════════════════════════════════════ */
-const GEMINI_MODEL       = 'gemini-2.0-flash';
-const GEMINI_STREAM_URL  = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:streamGenerateContent?alt=sse&key=`;
 const LS_GEMINI_KEY      = 'tategaki_gemini_api_key';
 const LS_JP2VI_MODE      = 'tategaki_jp2vi_mode';
 const LS_JP2VI_AUTO      = 'tategaki_jp2vi_auto';
@@ -110,11 +108,17 @@ BẢN DỊCH CÔNG SỞ:`
    API KEY STORAGE HELPERS
 ══════════════════════════════════════════ */
 function getStoredGeminiKey() {
-  try { return localStorage.getItem(LS_GEMINI_KEY) || ''; } catch { return ''; }
+  try {
+    const k = localStorage.getItem(LS_GEMINI_KEY) || '';
+    return k.trim().replace(/^["']|["']$/g, '');
+  } catch { return ''; }
 }
 
 function setStoredGeminiKey(key) {
-  try { localStorage.setItem(LS_GEMINI_KEY, key.trim()); } catch {}
+  try {
+    const cleanKey = (key || '').trim().replace(/^["']|["']$/g, '');
+    localStorage.setItem(LS_GEMINI_KEY, cleanKey);
+  } catch {}
 }
 
 function getStoredJp2ViMode() {
@@ -134,75 +138,120 @@ function setIsJp2ViAuto(val) {
 }
 
 /* ══════════════════════════════════════════
-   CORE GEMINI JP → VI STREAMING API
+   ROBUST GEMINI API CALLER (SSE + DIRECT POST + MODEL FALLBACK)
 ══════════════════════════════════════════ */
-async function streamJp2ViTranslation(text, modeKey, options = {}) {
-  const { onToken, onComplete, onError, apiKey } = options;
+async function callGeminiApi(text, modeKey, options = {}) {
+  const { onToken, apiKey } = options;
 
-  const finalKey = apiKey || getStoredGeminiKey();
+  const finalKey = (apiKey || getStoredGeminiKey()).trim().replace(/^["']|["']$/g, '');
   if (!finalKey) {
-    throw new Error('Vui lòng nhập Gemini API Key trong phần Cài đặt Dịch thuật để sử dụng chức năng dịch Nhật → Việt.');
+    throw new Error('Vui lòng bấm vào nút "⚙️ API Key" để nhập Gemini API Key trước khi dịch.');
   }
 
   const modeObj = JP2VI_MODES[modeKey] || JP2VI_MODES.auto;
   const prompt  = modeObj.prompt(text);
 
-  _jp2viAbortController = new AbortController();
+  const models = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro'];
+  let lastError = null;
 
-  const response = await fetch(GEMINI_STREAM_URL + encodeURIComponent(finalKey), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    signal: _jp2viAbortController.signal,
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.35,
-        topP: 0.85,
-        maxOutputTokens: 8192
-      }
-    })
-  });
-
-  if (!response.ok) {
-    let errorMsg = `HTTP Error ${response.status}`;
+  for (const model of models) {
     try {
-      const errData = await response.json();
-      errorMsg = errData?.error?.message || errorMsg;
-    } catch {}
-    throw new Error(errorMsg);
-  }
+      _jp2viAbortController = new AbortController();
 
-  const reader  = response.body.getReader();
-  const decoder = new TextDecoder();
-  let accumulated = '';
-  let buffer = '';
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop();
-
-    for (const line of lines) {
-      if (line.startsWith('data: ')) {
-        const jsonStr = line.slice(6).trim();
-        if (jsonStr === '[DONE]') continue;
-        try {
-          const parsed = JSON.parse(jsonStr);
-          const chunk = parsed?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (chunk) {
-            accumulated += chunk;
-            if (onToken) onToken(chunk, accumulated);
+      // 1. Thử Stream API (SSE)
+      const streamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(finalKey)}`;
+      
+      const response = await fetch(streamUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: _jp2viAbortController.signal,
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.3,
+            topP: 0.85,
+            maxOutputTokens: 8192
           }
-        } catch {}
+        })
+      });
+
+      if (response.ok) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let accumulated = '';
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              const jsonStr = line.slice(6).trim();
+              if (jsonStr === '[DONE]') continue;
+              try {
+                const parsed = JSON.parse(jsonStr);
+                const chunk = parsed?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (chunk) {
+                  accumulated += chunk;
+                  if (onToken) onToken(chunk, accumulated);
+                }
+              } catch {}
+            }
+          }
+        }
+
+        if (accumulated.trim()) {
+          return accumulated;
+        }
       }
+
+      // 2. Thử Direct POST (Non-streaming) nếu stream rỗng hoặc không OK
+      const directUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(finalKey)}`;
+      const directResp = await fetch(directUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.3,
+            topP: 0.85,
+            maxOutputTokens: 8192
+          }
+        })
+      });
+
+      if (directResp.ok) {
+        const data = await directResp.json();
+        const textResult = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (textResult.trim()) {
+          if (onToken) onToken(textResult, textResult);
+          return textResult;
+        }
+      } else {
+        let errText = `HTTP Error ${directResp.status}`;
+        try {
+          const errData = await directResp.json();
+          errText = errData?.error?.message || errText;
+        } catch {}
+        if (directResp.status === 400 && errText.includes('API key')) {
+          throw new Error('Gemini API Key không hợp lệ. Vui lòng kiểm tra lại Key trong phần Cài đặt.');
+        }
+        lastError = new Error(errText);
+      }
+
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+      if (err.message.includes('API Key không hợp lệ')) throw err;
+      lastError = err;
     }
   }
 
-  if (onComplete) onComplete(accumulated);
-  return accumulated;
+  throw lastError || new Error('Không thể kết nối đến Gemini API. Vui lòng kiểm tra lại API Key và mạng internet.');
 }
 
 /* ══════════════════════════════════════════
@@ -213,11 +262,14 @@ async function streamJp2ViTranslation(text, modeKey, options = {}) {
  * Thực hiện dịch Nhật → Việt cho Tab Chuyển đổi thủ công (Convert Tab)
  */
 async function executeJp2ViForConvertTab(sourceText) {
-  if (!sourceText || !sourceText.trim()) return;
+  if (!sourceText || !sourceText.trim()) {
+    if (typeof showToast === 'function') showToast('⚠️ Chưa có kết quả chuyển đổi để dịch');
+    return;
+  }
 
   const key = getStoredGeminiKey();
   if (!key) {
-    showJp2ViSettingsModal('Vui lòng nhập Gemini API Key để thực hiện dịch Nhật → Việt');
+    showJp2ViSettingsModal('Vui lòng nhập Gemini API Key để bắt đầu dịch thuật AI');
     return;
   }
 
@@ -228,32 +280,34 @@ async function executeJp2ViForConvertTab(sourceText) {
 
   if (resultSection) resultSection.style.display = 'block';
   if (outputEl) outputEl.innerHTML = '<span class="loading-pulse">🤖 Đang dịch Tiếng Nhật → Tiếng Việt (chú ý ngữ cảnh & xưng hô)...</span>';
-  if (statusEl) statusEl.textContent = '⚡ Đang gọi AI dịch thuật Nhật → Việt...';
+  if (statusEl) statusEl.textContent = '⚡ Đang gọi AI dịch thuật...';
 
   _jp2viTranslating = true;
   _lastJp2ViResult  = '';
 
   try {
-    const result = await streamJp2ViTranslation(sourceText, modeKey, {
+    const result = await callGeminiApi(sourceText, modeKey, {
       apiKey: key,
       onToken: (chunk, acc) => {
         _lastJp2ViResult = acc;
         if (outputEl) outputEl.textContent = acc;
-      },
-      onComplete: (acc) => {
-        _lastJp2ViResult = acc;
-        _jp2viTranslating = false;
-        if (statusEl) statusEl.textContent = `✅ Hoàn tất Dịch Nhật → Việt (${JP2VI_MODES[modeKey].name})`;
-        if (typeof showToast === 'function') showToast('✅ Dịch Tiếng Nhật → Tiếng Việt xong!');
       }
     });
+
+    _lastJp2ViResult = result;
+    _jp2viTranslating = false;
+    if (outputEl) outputEl.textContent = result;
+    if (statusEl) statusEl.textContent = `✅ Hoàn tất Dịch Nhật → Việt (${JP2VI_MODES[modeKey]?.name || 'Tự động'})`;
+    if (typeof showToast === 'function') showToast('✅ Dịch Tiếng Nhật → Tiếng Việt thành công!');
+
   } catch (err) {
     _jp2viTranslating = false;
     if (err.name === 'AbortError') {
       if (statusEl) statusEl.textContent = '⛔ Đã hủy dịch';
     } else {
-      if (statusEl) statusEl.textContent = '❌ Lỗi: ' + err.message;
-      if (outputEl) outputEl.innerHTML = `<span class="text-error">⚠️ Lỗi: ${err.message}</span>`;
+      if (statusEl) statusEl.textContent = '❌ Lỗi dịch thuật';
+      if (outputEl) outputEl.innerHTML = `<div style="color:#f87171; font-weight:600; padding:0.5rem 0;">⚠️ Lỗi: ${err.message}</div>`;
+      if (typeof showToast === 'function') showToast('❌ ' + err.message);
     }
   }
 }
@@ -262,11 +316,14 @@ async function executeJp2ViForConvertTab(sourceText) {
  * Thực hiện dịch Nhật → Việt cho Tab PDF
  */
 async function executeJp2ViForPdfTab(sourceText) {
-  if (!sourceText || !sourceText.trim()) return;
+  if (!sourceText || !sourceText.trim()) {
+    if (typeof showToast === 'function') showToast('⚠️ Chưa có văn bản PDF để dịch');
+    return;
+  }
 
   const key = getStoredGeminiKey();
   if (!key) {
-    showJp2ViSettingsModal('Vui lòng nhập Gemini API Key để thực hiện dịch Nhật → Việt');
+    showJp2ViSettingsModal('Vui lòng nhập Gemini API Key để bắt đầu dịch thuật AI');
     return;
   }
 
@@ -277,25 +334,27 @@ async function executeJp2ViForPdfTab(sourceText) {
 
   if (pdfResultSec) pdfResultSec.style.display = 'block';
   if (pdfOutputEl) pdfOutputEl.innerHTML = '<span class="loading-pulse">🤖 Đang dịch đoạn PDF sang Tiếng Việt...</span>';
-  if (pdfStatusEl) pdfStatusEl.textContent = '⚡ Đang xử lý AI...';
+  if (pdfStatusEl) pdfStatusEl.textContent = '⚡ Đang gọi AI...';
 
   _jp2viTranslating = true;
 
   try {
-    await streamJp2ViTranslation(sourceText, modeKey, {
+    const result = await callGeminiApi(sourceText, modeKey, {
       apiKey: key,
       onToken: (chunk, acc) => {
         if (pdfOutputEl) pdfOutputEl.textContent = acc;
-      },
-      onComplete: (acc) => {
-        _jp2viTranslating = false;
-        if (pdfStatusEl) pdfStatusEl.textContent = `✅ Hoàn tất đoạn này (${JP2VI_MODES[modeKey].name})`;
-        if (typeof showToast === 'function') showToast('✅ Dịch đoạn PDF sang Tiếng Việt hoàn tất!');
       }
     });
+
+    _jp2viTranslating = false;
+    if (pdfOutputEl) pdfOutputEl.textContent = result;
+    if (pdfStatusEl) pdfStatusEl.textContent = `✅ Hoàn tất đoạn này (${JP2VI_MODES[modeKey]?.name || 'Tự động'})`;
+    if (typeof showToast === 'function') showToast('✅ Dịch đoạn PDF xong!');
+
   } catch (err) {
     _jp2viTranslating = false;
     if (pdfStatusEl) pdfStatusEl.textContent = '❌ Lỗi: ' + err.message;
+    if (pdfOutputEl) pdfOutputEl.innerHTML = `<div style="color:#f87171; font-weight:600; padding:0.5rem 0;">⚠️ Lỗi: ${err.message}</div>`;
   }
 }
 
@@ -327,10 +386,9 @@ function saveJp2ViSettingsFromUI() {
   if (modeInp)   setStoredJp2ViMode(modeInp.value);
   if (autoCheck) setIsJp2ViAuto(autoCheck.checked);
 
-  // Sync back to tab selectors
   syncSettingsToUI();
   hideJp2ViSettingsModal();
-  if (typeof showToast === 'function') showToast('💾 Đã lưu cài đặt Dịch thuật Nhật → Việt');
+  if (typeof showToast === 'function') showToast('💾 Đã lưu Gemini API Key thành công!');
 }
 
 function syncSettingsToUI() {
@@ -390,19 +448,24 @@ function initJp2ViModule() {
   document.getElementById('btnOpenJp2viSettings')?.addEventListener('click', () => showJp2ViSettingsModal());
   document.getElementById('btnOpenPdfJp2viSettings')?.addEventListener('click', () => showJp2ViSettingsModal());
 
+  // Close modal when clicking overlay background
+  document.getElementById('jp2viModal')?.addEventListener('click', e => {
+    if (e.target.id === 'jp2viModal') hideJp2ViSettingsModal();
+  });
+
+  // Close modal on ESC key
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') hideJp2ViSettingsModal();
+  });
+
   // Execute buttons
   document.getElementById('btnRunJp2viConvert')?.addEventListener('click', () => {
     const outputEl = document.getElementById('outputDisplay');
     const text = outputEl ? outputEl.textContent : '';
-    if (!text || text.includes('Kết quả sẽ hiển thị')) {
-      if (typeof showToast === 'function') showToast('⚠️ Chưa có kết quả chuyển đổi để dịch');
-      return;
-    }
     executeJp2ViForConvertTab(text);
   });
 
   document.getElementById('btnRunJp2viPdf')?.addEventListener('click', () => {
-    // Lấy đoạn active hiện tại của PDF
     if (window._convertedChunks && window._convertedChunks.length) {
       const activeIdx = window._activeChunkIndex || 0;
       const chunkText = window._convertedChunks[activeIdx];
@@ -410,7 +473,9 @@ function initJp2ViModule() {
     } else if (window._pdfResult) {
       executeJp2ViForPdfTab(window._pdfResult);
     } else {
-      if (typeof showToast === 'function') showToast('⚠️ Chưa có kết quả PDF để dịch');
+      const pdfOut = document.getElementById('pdfOutput');
+      const text = pdfOut ? pdfOut.textContent : '';
+      executeJp2ViForPdfTab(text);
     }
   });
 
