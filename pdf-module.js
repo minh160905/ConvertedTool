@@ -471,6 +471,13 @@ function updatePaginationUI() {
     outputEl.textContent = currentText;
     outputEl.scrollTop   = 0;
   }
+
+  // Tự động kích hoạt Dịch JP → JP cho đoạn PDF này nếu bật công tắc Tự động
+  if (currentText && window.jp2jpModule && window.jp2jpModule.getIsAuto()) {
+    setTimeout(() => {
+      window.jp2jpModule.executeForPdf(currentText);
+    }, 250);
+  }
 }
 
 /* ══════════════════════════════════════════

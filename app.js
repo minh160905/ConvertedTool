@@ -277,6 +277,13 @@ function displayOutput(text) {
   display.appendChild(pre);
 
   count.textContent = `${text.length.toLocaleString()} ký tự`;
+
+  // Tự động kích hoạt Dịch thuật JP → JP nếu bật công tắc Tự động
+  if (text && window.jp2jpModule && window.jp2jpModule.getIsAuto()) {
+    setTimeout(() => {
+      window.jp2jpModule.executeForConvert(text);
+    }, 200);
+  }
 }
 
 /* ─────────────────────────────────────────────
@@ -460,6 +467,9 @@ document.addEventListener('keydown', e => {
 document.addEventListener('DOMContentLoaded', () => {
   // Khởi tạo PDF module
   if (window.pdfModule) window.pdfModule.init();
+
+  // Khởi tạo JP → JP Translation module
+  if (window.jp2jpModule) window.jp2jpModule.init();
 
   // Welcome toast
   setTimeout(() => {

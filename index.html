@@ -217,6 +217,44 @@
             <span class="char-count" id="outputCount">0 ký tự</span>
             <span id="copyFeedback" class="copy-feedback"></span>
           </div>
+
+          <!-- JP → JP TRANSLATION CONTROL BAR -->
+          <div class="jp2jp-control-bar">
+            <div class="jp2jp-controls-left">
+              <span class="jp2jp-label">✨ Dịch Nhật → Nhật:</span>
+              <select id="jp2jpModeSelect" class="jp2jp-select" title="Chọn chế độ diễn giải/dịch Tiếng Nhật"></select>
+              <label class="toggle-wrap small" title="Tự động dịch/chuẩn hóa Tiếng Nhật ngay sau khi chuyển đổi">
+                <input type="checkbox" id="jp2jpAutoToggle" />
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">⚡ Tự động ngay sau khi chuyển đổi</span>
+              </label>
+            </div>
+            <div class="jp2jp-controls-right">
+              <button id="btnRunJp2jpConvert" class="jp2jp-run-btn" title="Thực hiện dịch Nhật → Nhật">
+                🚀 Dịch JP → JP
+              </button>
+              <button id="btnOpenJp2jpSettings" class="icon-btn" title="Cài đặt Gemini API Key">
+                ⚙️ API Key
+              </button>
+            </div>
+          </div>
+
+          <!-- JP → JP RESULT SECTION -->
+          <div id="jp2jpResultSection" class="jp2jp-result-section" style="display:none;">
+            <div class="jp2jp-result-header">
+              <div class="jp2jp-result-title">
+                <span id="jp2jpBadge" class="panel-badge jp2jp-badge">JP → JP</span>
+                <span>Kết quả Dịch thuật &amp; Diễn giải Tiếng Nhật</span>
+              </div>
+              <div class="jp2jp-result-actions">
+                <button id="btnCopyJp2jpOutput" class="icon-btn" title="Sao chép bản Tiếng Nhật mới">📋 Sao chép</button>
+                <button id="btnApplyJp2jpToOutput" class="icon-btn jp2jp-apply-btn" title="Thay thế văn bản Output gốc bằng văn bản mới">🔄 Đổi thành Output gốc</button>
+              </div>
+            </div>
+            <div id="jp2jpStatus" class="jp2jp-status"></div>
+            <div id="jp2jpOutputDisplay" class="jp2jp-output-display" aria-live="polite"></div>
+          </div>
+
         </div>
 
       </div><!-- /dual-panel -->
@@ -461,6 +499,39 @@
         <!-- OUTPUT TEXT DISPLAY -->
         <div id="pdfOutput" class="pdf-output" aria-live="polite" aria-label="Kết quả chuyển đổi PDF"></div>
 
+        <!-- PDF JP → JP TRANSLATION CONTROL BAR -->
+        <div class="jp2jp-control-bar">
+          <div class="jp2jp-controls-left">
+            <span class="jp2jp-label">✨ Dịch Nhật → Nhật:</span>
+            <select id="pdfJp2jpModeSelect" class="jp2jp-select" title="Chọn chế độ diễn giải/dịch Tiếng Nhật"></select>
+            <label class="toggle-wrap small" title="Tự động dịch/chuẩn hóa Tiếng Nhật ngay sau khi chuyển đổi PDF">
+              <input type="checkbox" id="pdfJp2jpAutoToggle" />
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">⚡ Tự động ngay sau khi xong trang</span>
+            </label>
+          </div>
+          <div class="jp2jp-controls-right">
+            <button id="btnRunJp2jpPdf" class="jp2jp-run-btn" title="Thực hiện dịch Nhật → Nhật cho đoạn này">
+              🚀 Dịch JP → JP đoạn này
+            </button>
+            <button id="btnOpenPdfJp2jpSettings" class="icon-btn" title="Cài đặt Gemini API Key">
+              ⚙️ API Key
+            </button>
+          </div>
+        </div>
+
+        <!-- PDF JP → JP RESULT SECTION -->
+        <div id="pdfJp2jpResultSection" class="jp2jp-result-section" style="display:none;">
+          <div class="jp2jp-result-header">
+            <div class="jp2jp-result-title">
+              <span class="panel-badge jp2jp-badge">PDF JP → JP</span>
+              <span>Diễn giải Tiếng Nhật đoạn hiện tại</span>
+            </div>
+            <div id="pdfJp2jpStatus" class="jp2jp-status"></div>
+          </div>
+          <div id="pdfJp2jpOutputDisplay" class="jp2jp-output-display" aria-live="polite"></div>
+        </div>
+
       </div>
 
     </section>
@@ -470,9 +541,59 @@
   <!-- TOAST -->
   <div id="toast" class="toast"></div>
 
+  <!-- JP2JP SETTINGS MODAL -->
+  <div id="jp2jpModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ Cài đặt Dịch thuật Tiếng Nhật → Tiếng Nhật</h3>
+        <button id="btnCloseJp2jpModal" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="jp2jpModalHint" class="modal-hint">
+          Cung cấp Gemini API Key để thực hiện chuyển đổi tiếng Nhật hiện đại (現代語訳), sửa lỗi OCR, thêm Furigana, và tóm tắt.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label" for="modalGeminiKey">
+            🔑 Gemini API Key
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="form-link">
+              (Lấy key miễn phí tại Google AI Studio →)
+            </a>
+          </label>
+          <input
+            type="password"
+            id="modalGeminiKey"
+            class="form-input"
+            placeholder="AIza..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <small class="form-tip">Key được lưu cục bộ trong trình duyệt của bạn (localStorage).</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modalJp2jpMode">🎭 Chế độ diễn giải mặc định</label>
+          <select id="modalJp2jpMode" class="form-select"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="toggle-wrap">
+            <input type="checkbox" id="modalJp2jpAuto" />
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">⚡ Tự động dịch Nhật → Nhật ngay sau khi chuyển đổi văn bản / PDF</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnSaveJp2jpSettings" class="btn-primary">💾 Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
   <!-- LIBRARIES & SCRIPTS -->
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="jp2jp-module.js"></script>
   <script src="pdf-module.js"></script>
   <script src="app.js"></script>
 </body>
