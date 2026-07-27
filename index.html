@@ -222,27 +222,7 @@
 
       </div><!-- /dual-panel -->
 
-      <!-- ═══ DỊCH NHẬT → VIỆT (Convert Tab) ═══ -->
-      <div id="translateSection" class="translate-section" style="display:none;">
-        <div class="translate-bar">
-          <button id="btnTranslate" class="translate-btn" title="Dịch sang Tiếng Việt">
-            🌐 Dịch sang Tiếng Việt
-          </button>
-          <button id="btnTranslateSettings" class="translate-settings-btn" title="Cài đặt API Key">
-            ⚙️
-          </button>
-        </div>
-        <div id="translateResult" class="translate-result" style="display:none;">
-          <div class="translate-result-header">
-            <span class="panel-badge translate-badge">TIẾNG VIỆT</span>
-            <div class="translate-result-actions">
-              <button id="btnCopyTranslate" class="icon-btn" title="Sao chép">📋 Sao chép</button>
-            </div>
-          </div>
-          <div id="translateStatus" class="translate-status"></div>
-          <div id="translateOutput" class="translate-output" aria-live="polite"></div>
-        </div>
-      </div>
+
 
       <!-- DIFF / ANALYSIS SECTION -->
       <div class="analysis-section" id="analysisSection" style="display:none;">
@@ -465,25 +445,7 @@
         <!-- OUTPUT TEXT DISPLAY -->
         <div id="pdfOutput" class="pdf-output" aria-live="polite" aria-label="Kết quả chuyển đổi PDF"></div>
 
-        <!-- ═══ DỊCH NHẬT → VIỆT (PDF Tab) ═══ -->
-        <div class="translate-bar" id="pdfTranslateBar">
-          <button id="btnTranslatePdf" class="translate-btn" title="Dịch đoạn này sang Tiếng Việt">
-            🌐 Dịch đoạn này
-          </button>
-          <button id="btnTranslatePdfSettings" class="translate-settings-btn" title="Cài đặt API Key">
-            ⚙️
-          </button>
-        </div>
-        <div id="pdfTranslateResult" class="translate-result" style="display:none;">
-          <div class="translate-result-header">
-            <span class="panel-badge translate-badge">TIẾNG VIỆT (PDF)</span>
-            <div class="translate-result-actions">
-              <button id="btnCopyTranslatePdf" class="icon-btn" title="Sao chép">📋 Sao chép</button>
-            </div>
-          </div>
-          <div id="pdfTranslateStatus" class="translate-status"></div>
-          <div id="pdfTranslateOutput" class="translate-output" aria-live="polite"></div>
-        </div>
+
 
       </div>
 
@@ -494,30 +456,9 @@
   <!-- TOAST -->
   <div id="toast" class="toast"></div>
 
-  <!-- API KEY MODAL -->
-  <div id="apiKeyModal" class="modal-overlay">
-    <div class="modal-container modal-sm">
-      <div class="modal-header">
-        <h3 class="modal-title">🔑 Gemini API Key</h3>
-        <button id="btnCloseModal" class="modal-close-btn">&times;</button>
-      </div>
-      <div class="modal-body">
-        <input type="password" id="apiKeyInput" class="form-input" placeholder="Paste API Key vào đây..." autocomplete="off" spellcheck="false" />
-        <small class="form-tip">
-          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Lấy key miễn phí tại Google AI Studio →</a>
-          · Key lưu trong trình duyệt.
-        </small>
-      </div>
-      <div class="modal-footer">
-        <button id="btnSaveApiKey" class="btn-primary-lg">💾 Lưu</button>
-      </div>
-    </div>
-  </div>
-
   <!-- LIBRARIES & SCRIPTS -->
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script src="translate.js"></script>
   <script src="pdf-module.js"></script>
   <script src="app.js"></script>
 </body>
