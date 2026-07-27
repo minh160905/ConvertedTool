@@ -25,7 +25,7 @@ let _lastJp2ViResult     = '';
 ══════════════════════════════════════════ */
 const JP2VI_MODES = {
   auto: {
-    name: '🔍 Tự động nhận dạng (Đúng Ngữ cảnh & Xưng hô)',
+    name: '🔍 Tự động (Chuẩn xưng hô)',
     desc: 'AI tự phân tích thể loại, quan hệ nhân vật và bối cảnh để chọn xưng hô và văn phong tiếng Việt tự nhiên nhất.',
     icon: '🔍',
     prompt: (text) => `Bạn là một dịch giả chuyên nghiệp Nhật–Việt với 20 năm kinh nghiệm. Hãy dịch đoạn văn bản tiếng Nhật dưới đây sang tiếng Việt một cách tự nhiên, mượt mà, đặc biệt chú ý đến NGỮ CẢNH và HỆ THỐNG XƯNG HÔ.
@@ -58,7 +58,7 @@ BẢN DỊCH TIẾNG VIỆT:`
   },
 
   novel: {
-    name: '📚 Văn học / Tiểu thuyết (Rich Literature)',
+    name: '📚 Văn học / Tiểu thuyết',
     desc: 'Văn phong văn học bay bổng, giàu cảm xúc, chọn đại từ xưng hô tinh tế cho từng nhân vật.',
     icon: '📚',
     prompt: (text) => `Hãy dịch đoạn văn bản tiểu thuyết/văn học tiếng Nhật sau sang tiếng Việt theo phong cách văn học mượt mà, sâu lắng. Chú ý giữ đúng sắc thái tâm trạng, không gian nghệ thuật và mối quan hệ xưng hô của các nhân vật.
@@ -70,7 +70,7 @@ BẢN DỊCH TIẾNG VIỆT VĂN HỌC:`
   },
 
   manga: {
-    name: '🎌 Manga / Anime / Hội thoại (Dynamic Dialogue)',
+    name: '🎌 Manga / Hội thoại',
     desc: 'Văn phong thoại đời sống, sinh động, chuẩn xưng hô bạn bè, đối thủ, người yêu (tao/mày, tôi/cậu, anh/em...).',
     icon: '🎌',
     prompt: (text) => `Hãy dịch các đoạn hội thoại tiếng Nhật sau sang tiếng Việt theo phong cách Manga/Anime/Đời sống cực kỳ tự nhiên và sống động. Chọn ngay xưng hô sát với tính cách nhân vật (tao/mày, anh/em, tôi/cậu, ngài/kẻ hạ thần...).
@@ -82,7 +82,7 @@ BẢN DỊCH TIẾNG VIỆT HỘI THOẠI:`
   },
 
   news: {
-    name: '📰 Báo chí / Tin tức (Formal News)',
+    name: '📰 Báo chí / Tin tức',
     desc: 'Văn phong trang trọng, khách quan, ngắn gọn, dùng xưng hô trung lập chuẩn báo chí.',
     icon: '📰',
     prompt: (text) => `Hãy dịch bài báo/văn bản tin tức tiếng Nhật sau sang tiếng Việt chuẩn phong cách báo chí khách quan, ngắn gọn, chuẩn xác.
@@ -94,7 +94,7 @@ BẢN DỊCH BÁO CHÍ:`
   },
 
   business: {
-    name: '📋 Hành chính / Business (Formal Keigo)',
+    name: '📋 Hành chính / Công sở',
     desc: 'Dùng ngôn ngữ công sở, đối tác, kính ngữ tôn trọng và trang trọng.',
     icon: '📋',
     prompt: (text) => `Hãy dịch văn bản công việc/thư từ thương mại tiếng Nhật sau sang tiếng Việt theo phong cách giao tiếp công sở, đối tác chuyên nghiệp, trang trọng.
