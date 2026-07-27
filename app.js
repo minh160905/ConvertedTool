@@ -277,13 +277,6 @@ function displayOutput(text) {
   display.appendChild(pre);
 
   count.textContent = `${text.length.toLocaleString()} ký tự`;
-
-  // Tự động kích hoạt Dịch thuật Nhật → Việt nếu bật công tắc Tự động
-  if (text && window.jp2viModule && window.jp2viModule.getIsAuto()) {
-    setTimeout(() => {
-      window.jp2viModule.executeForConvert(text);
-    }, 200);
-  }
 }
 
 /* ─────────────────────────────────────────────
@@ -467,9 +460,6 @@ document.addEventListener('keydown', e => {
 document.addEventListener('DOMContentLoaded', () => {
   // Khởi tạo PDF module
   if (window.pdfModule) window.pdfModule.init();
-
-  // Khởi tạo JP → VI Translation module
-  if (window.jp2viModule) window.jp2viModule.init();
 
   // Welcome toast
   setTimeout(() => {

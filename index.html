@@ -218,46 +218,31 @@
             <span id="copyFeedback" class="copy-feedback"></span>
           </div>
 
-          <!-- JP → VI TRANSLATION CONTROL BAR -->
-          <div class="jp2vi-control-bar">
-            <div class="jp2vi-controls-left">
-              <span class="jp2vi-label">🌐 Dịch thuật AI:</span>
-              <select id="jp2viModeSelect" class="jp2vi-select-lg" title="Chọn văn phong Dịch thuật Nhật → Việt"></select>
-              <label class="toggle-wrap" title="Tự động dịch sang Tiếng Việt ngay sau khi chuyển đổi">
-                <input type="checkbox" id="jp2viAutoToggle" />
-                <span class="toggle-slider"></span>
-                <span class="toggle-label">⚡ Tự động dịch</span>
-              </label>
-            </div>
-            <div class="jp2vi-controls-right">
-              <button id="btnRunJp2viConvert" class="jp2vi-run-btn-lg" title="Dịch văn bản này sang Tiếng Việt">
-                🌐 Dịch Tiếng Việt
-              </button>
-              <button id="btnOpenJp2viSettings" class="icon-btn-lg" title="Cài đặt Gemini API Key">
-                ⚙️ API Key
-              </button>
-            </div>
-          </div>
-
-          <!-- JP → VI RESULT SECTION -->
-          <div id="jp2viResultSection" class="jp2vi-result-section" style="display:none;">
-            <div class="jp2vi-result-header">
-              <div class="jp2vi-result-title">
-                <span id="jp2viBadge" class="panel-badge jp2vi-badge">BẢN DỊCH VIỆT</span>
-                <span>Tiếng Việt (Chuẩn ngữ cảnh &amp; xưng hô)</span>
-              </div>
-              <div class="jp2vi-result-actions">
-                <button id="btnCopyJp2viOutput" class="icon-btn-lg" title="Sao chép bản dịch Tiếng Việt">📋 Sao chép</button>
-                <button id="btnApplyJp2viToOutput" class="icon-btn-lg jp2vi-apply-btn" title="Thay thế văn bản Output gốc bằng bản dịch Tiếng Việt">🔄 Đổi thành Output gốc</button>
-              </div>
-            </div>
-            <div id="jp2viStatus" class="jp2vi-status"></div>
-            <div id="jp2viOutputDisplay" class="jp2vi-output-display" aria-live="polite"></div>
-          </div>
-
         </div>
 
       </div><!-- /dual-panel -->
+
+      <!-- ═══ DỊCH NHẬT → VIỆT (Convert Tab) ═══ -->
+      <div id="translateSection" class="translate-section" style="display:none;">
+        <div class="translate-bar">
+          <button id="btnTranslate" class="translate-btn" title="Dịch sang Tiếng Việt">
+            🌐 Dịch sang Tiếng Việt
+          </button>
+          <button id="btnTranslateSettings" class="translate-settings-btn" title="Cài đặt API Key">
+            ⚙️
+          </button>
+        </div>
+        <div id="translateResult" class="translate-result" style="display:none;">
+          <div class="translate-result-header">
+            <span class="panel-badge translate-badge">TIẾNG VIỆT</span>
+            <div class="translate-result-actions">
+              <button id="btnCopyTranslate" class="icon-btn" title="Sao chép">📋 Sao chép</button>
+            </div>
+          </div>
+          <div id="translateStatus" class="translate-status"></div>
+          <div id="translateOutput" class="translate-output" aria-live="polite"></div>
+        </div>
+      </div>
 
       <!-- DIFF / ANALYSIS SECTION -->
       <div class="analysis-section" id="analysisSection" style="display:none;">
@@ -480,37 +465,24 @@
         <!-- OUTPUT TEXT DISPLAY -->
         <div id="pdfOutput" class="pdf-output" aria-live="polite" aria-label="Kết quả chuyển đổi PDF"></div>
 
-        <!-- PDF JP → VI TRANSLATION CONTROL BAR -->
-        <div class="jp2vi-control-bar">
-          <div class="jp2vi-controls-left">
-            <span class="jp2vi-label">🌐 Dịch thuật AI:</span>
-            <select id="pdfJp2viModeSelect" class="jp2vi-select-lg" title="Chọn văn phong Dịch thuật Nhật → Việt"></select>
-            <label class="toggle-wrap" title="Tự động dịch sang Tiếng Việt ngay sau khi xong trang PDF">
-              <input type="checkbox" id="pdfJp2viAutoToggle" />
-              <span class="toggle-slider"></span>
-              <span class="toggle-label">⚡ Tự động dịch</span>
-            </label>
-          </div>
-          <div class="jp2vi-controls-right">
-            <button id="btnRunJp2viPdf" class="jp2vi-run-btn-lg" title="Dịch đoạn PDF này sang Tiếng Việt">
-              🌐 Dịch đoạn này
-            </button>
-            <button id="btnOpenPdfJp2viSettings" class="icon-btn-lg" title="Cài đặt Gemini API Key">
-              ⚙️ API Key
-            </button>
-          </div>
+        <!-- ═══ DỊCH NHẬT → VIỆT (PDF Tab) ═══ -->
+        <div class="translate-bar" id="pdfTranslateBar">
+          <button id="btnTranslatePdf" class="translate-btn" title="Dịch đoạn này sang Tiếng Việt">
+            🌐 Dịch đoạn này
+          </button>
+          <button id="btnTranslatePdfSettings" class="translate-settings-btn" title="Cài đặt API Key">
+            ⚙️
+          </button>
         </div>
-
-        <!-- PDF JP → VI RESULT SECTION -->
-        <div id="pdfJp2viResultSection" class="jp2vi-result-section" style="display:none;">
-          <div class="jp2vi-result-header">
-            <div class="jp2vi-result-title">
-              <span class="panel-badge jp2vi-badge">BẢN DỊCH VIỆT (PDF)</span>
-              <span>Tiếng Việt (Chuẩn ngữ cảnh &amp; xưng hô)</span>
+        <div id="pdfTranslateResult" class="translate-result" style="display:none;">
+          <div class="translate-result-header">
+            <span class="panel-badge translate-badge">TIẾNG VIỆT (PDF)</span>
+            <div class="translate-result-actions">
+              <button id="btnCopyTranslatePdf" class="icon-btn" title="Sao chép">📋 Sao chép</button>
             </div>
-            <div id="pdfJp2viStatus" class="jp2vi-status"></div>
           </div>
-          <div id="pdfJp2viOutputDisplay" class="jp2vi-output-display" aria-live="polite"></div>
+          <div id="pdfTranslateStatus" class="translate-status"></div>
+          <div id="pdfTranslateOutput" class="translate-output" aria-live="polite"></div>
         </div>
 
       </div>
@@ -522,51 +494,22 @@
   <!-- TOAST -->
   <div id="toast" class="toast"></div>
 
-  <!-- JP2VI SETTINGS MODAL -->
-  <div id="jp2viModal" class="modal-overlay">
-    <div class="modal-container">
+  <!-- API KEY MODAL -->
+  <div id="apiKeyModal" class="modal-overlay">
+    <div class="modal-container modal-sm">
       <div class="modal-header">
-        <h3 class="modal-title">⚙️ Cài đặt Gemini API Key</h3>
-        <button id="btnCloseJp2viModal" class="modal-close-btn">&times;</button>
+        <h3 class="modal-title">🔑 Gemini API Key</h3>
+        <button id="btnCloseModal" class="modal-close-btn">&times;</button>
       </div>
       <div class="modal-body">
-        <p id="jp2viModalHint" class="modal-hint">
-          Cung cấp Gemini API Key để dịch thuật AI Tiếng Nhật → Tiếng Việt chuyên nghiệp, tự động điều chỉnh xưng hô và bối cảnh.
-        </p>
-
-        <div class="form-group">
-          <label class="form-label" for="modalGeminiKey">
-            🔑 Gemini API Key
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="form-link">
-              (Lấy key miễn phí tại Google AI Studio →)
-            </a>
-          </label>
-          <input
-            type="password"
-            id="modalGeminiKey"
-            class="form-input"
-            placeholder="AIzaSy..."
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <small class="form-tip">Key được lưu an toàn trong trình duyệt của bạn (localStorage).</small>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="modalJp2viMode">🎭 Phong cách dịch mặc định</label>
-          <select id="modalJp2viMode" class="form-select"></select>
-        </div>
-
-        <div class="form-group">
-          <label class="toggle-wrap">
-            <input type="checkbox" id="modalJp2viAuto" />
-            <span class="toggle-slider"></span>
-            <span class="toggle-label">⚡ Tự động dịch sang Tiếng Việt sau khi chuyển đổi</span>
-          </label>
-        </div>
+        <input type="password" id="apiKeyInput" class="form-input" placeholder="Paste API Key vào đây..." autocomplete="off" spellcheck="false" />
+        <small class="form-tip">
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Lấy key miễn phí tại Google AI Studio →</a>
+          · Key lưu trong trình duyệt.
+        </small>
       </div>
       <div class="modal-footer">
-        <button id="btnSaveJp2viSettings" class="btn-primary-lg">💾 Lưu cài đặt</button>
+        <button id="btnSaveApiKey" class="btn-primary-lg">💾 Lưu</button>
       </div>
     </div>
   </div>
@@ -574,7 +517,7 @@
   <!-- LIBRARIES & SCRIPTS -->
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <script src="jp2vi-module.js"></script>
+  <script src="translate.js"></script>
   <script src="pdf-module.js"></script>
   <script src="app.js"></script>
 </body>
