@@ -1,13 +1,21 @@
 /**
  * translate.js
- * Dịch thuật Nhật → Việt bằng Google Gemini API (Streaming)
- * Chú trọng ngữ cảnh, xưng hô, văn phong tự nhiên
+ * Dịch thuật Nhật → Việt bằng Google Gemini API (Streaming & Chunking)
+ * Tự động chia nhỏ đoạn văn dài để tránh lỗi vượt hạn mức Token (Quota Exceeded)
  */
 (function () {
   'use strict';
 
   const STORAGE_KEY = 'gemini_api_key';
-  const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:streamGenerateContent';
+  
+  // Danh sách các model thử nghiệm theo thứ tự ưu tiên
+  const MODELS = [
+    'gemini-2.0-flash-lite',
+    'gemini-1.5-flash',
+    'gemini-2.0-flash'
+  ];
+
+  const MAX_CHUNK_CHARS = 1000; // Giới hạn an toàn ký tự mỗi đợt gửi lên Gemini Free Tier
 
   const SYSTEM_PROMPT = `Bạn là một dịch giả chuyên nghiệp Nhật → Việt. Hãy dịch đoạn văn bản tiếng Nhật sau sang tiếng Việt tự nhiên, chính xác.
 
@@ -69,7 +77,102 @@ QUY TẮC:
     showToast('✅ Đã lưu API Key');
   }
 
-  /* ── Streaming translation ── */
+  /* ── Split long text into smart paragraph chunks ── */
+  function splitTextIntoChunks(text, maxChars) {
+    if (text.length <= maxChars) return [text];
+
+    const lines = text.split('\n');
+    const chunks = [];
+    let currentChunk = '';
+
+    for (const line of lines) {
+      if ((currentChunk + '\n' + line).length > maxChars) {
+        if (currentChunk.trim()) {
+          chunks.push(currentChunk.trim());
+        }
+        currentChunk = line;
+      } else {
+        currentChunk += (currentChunk ? '\n' : '') + line;
+      }
+    }
+    if (currentChunk.trim()) {
+      chunks.push(currentChunk.trim());
+    }
+    return chunks;
+  }
+
+  /* ── Stream single chunk API Call with Model Fallback ── */
+  async function fetchChunkTranslation(chunk, apiKey, onChunkText) {
+    let lastError = '';
+
+    for (const modelName of MODELS) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:streamGenerateContent?alt=sse&key=${apiKey}`;
+      const body = {
+        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ parts: [{ text: chunk }] }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 4096
+        }
+      };
+
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+
+        if (!resp.ok) {
+          const errText = await resp.text();
+          try {
+            const errJson = JSON.parse(errText);
+            lastError = errJson.error?.message || `HTTP ${resp.status}`;
+          } catch (e) {
+            lastError = `HTTP ${resp.status}`;
+          }
+          // Thử model tiếp theo nếu dính quota
+          continue;
+        }
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            const jsonStr = line.slice(6).trim();
+            if (jsonStr === '[DONE]') continue;
+
+            try {
+              const parsed = JSON.parse(jsonStr);
+              const piece = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (piece) {
+                onChunkText(piece);
+              }
+            } catch (e) { /* skip */ }
+          }
+        }
+
+        // Nếu thành công thì return kết thúc loop model
+        return { success: true };
+      } catch (err) {
+        lastError = err.message;
+      }
+    }
+
+    return { success: false, error: lastError };
+  }
+
+  /* ── Main Translation Manager ── */
   async function translateText(text, statusEl, outputEl) {
     const apiKey = getApiKey();
     if (!apiKey) {
@@ -82,81 +185,46 @@ QUY TẮC:
       return;
     }
 
-    // Show status
-    statusEl.innerHTML = '<span class="translate-loading">⏳ Đang dịch...</span>';
+    // Split text to prevent token limit exceed
+    const chunks = splitTextIntoChunks(text, MAX_CHUNK_CHARS);
+
+    statusEl.innerHTML = `<span class="translate-loading">⏳ Đang xử lý ${chunks.length > 1 ? `(${chunks.length} phần)` : ''}...</span>`;
     outputEl.textContent = '';
     outputEl.parentElement.style.display = '';
 
-    const url = `${API_BASE}?alt=sse&key=${apiKey}`;
-    const body = {
-      system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ parts: [{ text: text }] }],
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 8192
-      }
-    };
+    let totalTranslated = '';
 
-    try {
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i];
+      if (chunks.length > 1) {
+        statusEl.innerHTML = `<span class="translate-streaming">✨ Đang dịch phần ${i + 1}/${chunks.length} (${chunk.length} ký tự)...</span>`;
+      } else {
+        statusEl.innerHTML = '<span class="translate-streaming">✨ Đang nhận bản dịch...</span>';
+      }
+
+      if (i > 0) {
+        totalTranslated += '\n\n';
+        outputEl.textContent = totalTranslated;
+      }
+
+      const res = await fetchChunkTranslation(chunk, apiKey, (piece) => {
+        totalTranslated += piece;
+        outputEl.textContent = totalTranslated;
+        outputEl.scrollTop = outputEl.scrollHeight;
       });
 
-      if (!resp.ok) {
-        const errText = await resp.text();
-        let errMsg = `Lỗi API (${resp.status})`;
-        try {
-          const errJson = JSON.parse(errText);
-          errMsg = errJson.error?.message || errMsg;
-        } catch (e) { /* ignore */ }
-        statusEl.innerHTML = `<span class="translate-error">❌ ${errMsg}</span>`;
+      if (!res.success) {
+        statusEl.innerHTML = `<span class="translate-error">❌ Lỗi ở phần ${i + 1}: ${res.error}</span>`;
         return;
       }
 
-      // Stream SSE
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let fullText = '';
-
-      statusEl.innerHTML = '<span class="translate-streaming">✨ Đang nhận bản dịch...</span>';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          if (!line.startsWith('data: ')) continue;
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === '[DONE]') continue;
-
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const chunk = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (chunk) {
-              fullText += chunk;
-              outputEl.textContent = fullText;
-              // Auto-scroll
-              outputEl.scrollTop = outputEl.scrollHeight;
-            }
-          } catch (e) { /* skip bad JSON */ }
-        }
+      // Nghỉ 500ms giữa các chunk để tránh bị dính Rate Limit RPM
+      if (i < chunks.length - 1) {
+        await new Promise(r => setTimeout(r, 500));
       }
-
-      if (fullText) {
-        statusEl.innerHTML = '<span class="translate-done">✅ Dịch xong</span>';
-      } else {
-        statusEl.innerHTML = '<span class="translate-error">❌ Không nhận được kết quả</span>';
-      }
-    } catch (err) {
-      statusEl.innerHTML = `<span class="translate-error">❌ ${err.message}</span>`;
     }
+
+    statusEl.innerHTML = '<span class="translate-done">✅ Dịch hoàn tất thành công!</span>';
   }
 
   /* ── Copy helper ── */
@@ -238,11 +306,11 @@ QUY TẮC:
       });
     }
 
-    // Show translate section when there's output
+    // Observe output display
     observeOutput();
   }
 
-  /* ── Show/hide translate section based on output content ── */
+  /* ── Show/hide translate section ── */
   function observeOutput() {
     const outputDisplay = document.getElementById('outputDisplay');
     const translateSection = document.getElementById('translateSection');
@@ -256,7 +324,7 @@ QUY TẮC:
     observer.observe(outputDisplay, { childList: true, subtree: true, characterData: true });
   }
 
-  /* ── Expose for app.js integration ── */
+  /* ── Expose ── */
   window.translateModule = {
     init,
     translateText,
@@ -264,6 +332,5 @@ QUY TẮC:
     openModal
   };
 
-  // Auto-init on DOMContentLoaded
   document.addEventListener('DOMContentLoaded', init);
 })();
