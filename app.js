@@ -278,10 +278,10 @@ function displayOutput(text) {
 
   count.textContent = `${text.length.toLocaleString()} ký tự`;
 
-  // Tự động kích hoạt Dịch thuật JP → JP nếu bật công tắc Tự động
-  if (text && window.jp2jpModule && window.jp2jpModule.getIsAuto()) {
+  // Tự động kích hoạt Dịch thuật Nhật → Việt nếu bật công tắc Tự động
+  if (text && window.jp2viModule && window.jp2viModule.getIsAuto()) {
     setTimeout(() => {
-      window.jp2jpModule.executeForConvert(text);
+      window.jp2viModule.executeForConvert(text);
     }, 200);
   }
 }
@@ -468,8 +468,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Khởi tạo PDF module
   if (window.pdfModule) window.pdfModule.init();
 
-  // Khởi tạo JP → JP Translation module
-  if (window.jp2jpModule) window.jp2jpModule.init();
+  // Khởi tạo JP → VI Translation module
+  if (window.jp2viModule) window.jp2viModule.init();
 
   // Welcome toast
   setTimeout(() => {

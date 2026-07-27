@@ -472,10 +472,10 @@ function updatePaginationUI() {
     outputEl.scrollTop   = 0;
   }
 
-  // Tự động kích hoạt Dịch JP → JP cho đoạn PDF này nếu bật công tắc Tự động
-  if (currentText && window.jp2jpModule && window.jp2jpModule.getIsAuto()) {
+  // Tự động kích hoạt Dịch JP → VI cho đoạn PDF này nếu bật công tắc Tự động
+  if (currentText && window.jp2viModule && window.jp2viModule.getIsAuto()) {
     setTimeout(() => {
-      window.jp2jpModule.executeForPdf(currentText);
+      window.jp2viModule.executeForPdf(currentText);
     }, 250);
   }
 }

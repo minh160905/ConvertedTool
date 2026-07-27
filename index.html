@@ -218,41 +218,41 @@
             <span id="copyFeedback" class="copy-feedback"></span>
           </div>
 
-          <!-- JP → JP TRANSLATION CONTROL BAR -->
+          <!-- JP → VI TRANSLATION CONTROL BAR -->
           <div class="jp2jp-control-bar">
             <div class="jp2jp-controls-left">
-              <span class="jp2jp-label">✨ Dịch Nhật → Nhật:</span>
-              <select id="jp2jpModeSelect" class="jp2jp-select" title="Chọn chế độ diễn giải/dịch Tiếng Nhật"></select>
-              <label class="toggle-wrap small" title="Tự động dịch/chuẩn hóa Tiếng Nhật ngay sau khi chuyển đổi">
-                <input type="checkbox" id="jp2jpAutoToggle" />
+              <span class="jp2jp-label">🌐 Dịch Nhật → Việt:</span>
+              <select id="jp2viModeSelect" class="jp2jp-select" title="Chọn văn phong Dịch thuật Nhật → Việt"></select>
+              <label class="toggle-wrap small" title="Tự động dịch sang Tiếng Việt ngay sau khi chuyển đổi">
+                <input type="checkbox" id="jp2viAutoToggle" />
                 <span class="toggle-slider"></span>
-                <span class="toggle-label">⚡ Tự động ngay sau khi chuyển đổi</span>
+                <span class="toggle-label">⚡ Tự động dịch Nhật → Việt</span>
               </label>
             </div>
             <div class="jp2jp-controls-right">
-              <button id="btnRunJp2jpConvert" class="jp2jp-run-btn" title="Thực hiện dịch Nhật → Nhật">
-                🚀 Dịch JP → JP
+              <button id="btnRunJp2viConvert" class="jp2jp-run-btn" title="Thực hiện dịch Nhật → Việt">
+                🌐 Dịch JP → VI
               </button>
-              <button id="btnOpenJp2jpSettings" class="icon-btn" title="Cài đặt Gemini API Key">
+              <button id="btnOpenJp2viSettings" class="icon-btn" title="Cài đặt Gemini API Key">
                 ⚙️ API Key
               </button>
             </div>
           </div>
 
-          <!-- JP → JP RESULT SECTION -->
-          <div id="jp2jpResultSection" class="jp2jp-result-section" style="display:none;">
+          <!-- JP → VI RESULT SECTION -->
+          <div id="jp2viResultSection" class="jp2jp-result-section" style="display:none;">
             <div class="jp2jp-result-header">
               <div class="jp2jp-result-title">
-                <span id="jp2jpBadge" class="panel-badge jp2jp-badge">JP → JP</span>
-                <span>Kết quả Dịch thuật &amp; Diễn giải Tiếng Nhật</span>
+                <span id="jp2viBadge" class="panel-badge jp2jp-badge">JP → VI</span>
+                <span>Bản dịch Tiếng Việt (Chuẩn ngữ cảnh &amp; xưng hô)</span>
               </div>
               <div class="jp2jp-result-actions">
-                <button id="btnCopyJp2jpOutput" class="icon-btn" title="Sao chép bản Tiếng Nhật mới">📋 Sao chép</button>
-                <button id="btnApplyJp2jpToOutput" class="icon-btn jp2jp-apply-btn" title="Thay thế văn bản Output gốc bằng văn bản mới">🔄 Đổi thành Output gốc</button>
+                <button id="btnCopyJp2viOutput" class="icon-btn" title="Sao chép bản dịch Tiếng Việt">📋 Sao chép bản dịch</button>
+                <button id="btnApplyJp2viToOutput" class="icon-btn jp2jp-apply-btn" title="Thay thế văn bản Output gốc bằng bản dịch Tiếng Việt">🔄 Đổi thành Output gốc</button>
               </div>
             </div>
-            <div id="jp2jpStatus" class="jp2jp-status"></div>
-            <div id="jp2jpOutputDisplay" class="jp2jp-output-display" aria-live="polite"></div>
+            <div id="jp2viStatus" class="jp2jp-status"></div>
+            <div id="jp2viOutputDisplay" class="jp2jp-output-display" aria-live="polite"></div>
           </div>
 
         </div>
@@ -336,14 +336,9 @@
             <div class="guide-card-num">3</div>
             <div class="guide-card-body">
               <h3>Quy trình làm việc</h3>
-              <ol class="guide-steps">
-                <li>📷 Chụp ảnh / quét tài liệu Nhật Bản dọc</li>
-                <li>🔍 Dùng Google Lens hoặc OCR để lấy text</li>
-                <li>📋 Paste text vào ô Input bên trái</li>
-                <li>⚙️ Chọn chế độ chuyển đổi phù hợp</li>
-                <li>🔄 Nhấn "Chuyển đổi" hoặc bật "Tự động"</li>
-                <li>📖 Đọc kết quả bên phải hoặc dịch sang tiếng Việt</li>
-              </ol>
+              <p>1. Paste văn bản dọc vào ô Input hoặc Upload PDF vào Tab PDF.<br/>
+              2. Chọn chế độ chuyển đổi và xem kết quả dạng ngang ở Output.<br/>
+              3. Bật <strong>Dịch Nhật → Việt</strong> để tự động dịch chính xác ngữ cảnh & đại từ xưng hô!</p>
             </div>
           </div>
         </div>
@@ -362,33 +357,19 @@
     <!-- TAB: ABOUT -->
     <section id="tabAbout" class="tab-panel">
       <div class="about-container">
-        <div class="about-hero">
-          <div class="about-hero-icon">縦→横</div>
-          <h2>縦書き変換ツール</h2>
-          <p class="about-tagline">Công cụ chuyển đổi văn bản Nhật dọc sang ngang</p>
-        </div>
-
-        <div class="about-cards">
-          <div class="about-card">
-            <div class="about-card-icon">📌</div>
-            <h3>Mục đích</h3>
-            <p>Giúp người Việt Nam đọc và dịch thuật văn bản tiếng Nhật viết theo kiểu truyền thống <em>tate-gumi</em> (縦組み) — dọc từ trên xuống, phải sang trái.</p>
-          </div>
-          <div class="about-card">
-            <div class="about-card-icon">🛠</div>
-            <h3>Tính năng</h3>
-            <ul>
-              <li>4 chế độ chuyển đổi linh hoạt</li>
-              <li>Preview văn bản dạng dọc</li>
-              <li>Phân tích thống kê văn bản</li>
-              <li>Tải xuống kết quả .txt</li>
-              <li>Tự động chuyển đổi khi gõ</li>
-            </ul>
-          </div>
-          <div class="about-card">
-            <div class="about-card-icon">🔒</div>
-            <h3>Bảo mật</h3>
-            <p>Toàn bộ xử lý diễn ra <strong>ngay trên trình duyệt</strong> của bạn. Không có dữ liệu nào được gửi lên server. An toàn tuyệt đối.</p>
+        <div class="about-card">
+          <div class="about-icon">縦</div>
+          <h2>縦書き変換 – Tate-gumi Converter</h2>
+          <p class="about-version">Phiên bản 2.1.0 · Tích hợp AI Dịch thuật Nhật → Việt Chuyên nghiệp</p>
+          <p class="about-desc">
+            Ứng dụng giúp bạn chuyển đổi các văn bản tiếng Nhật viết theo chiều dọc (tate-gumi) – phổ biến trong sách, báo, truyện tranh Nhật Bản – sang chiều ngang (yoko-gumi) thông thường, đồng thời dịch thuật AI sang tiếng Việt cực chuẩn theo từng bối cảnh và xưng hô.
+          </p>
+          <div class="about-features">
+            <div class="feature-tag">✨ Chuyển ngang P→T</div>
+            <div class="feature-tag">📄 Xử lý file PDF lớn (15MB)</div>
+            <div class="feature-tag">🤖 OCR Tesseract jpn_vert</div>
+            <div class="feature-tag">🌐 Dịch Nhật → Việt AI (Chuẩn ngữ cảnh &amp; xưng hô)</div>
+            <div class="feature-tag">📦 Xuất file ZIP nhiều đoạn</div>
           </div>
         </div>
       </div>
@@ -499,37 +480,37 @@
         <!-- OUTPUT TEXT DISPLAY -->
         <div id="pdfOutput" class="pdf-output" aria-live="polite" aria-label="Kết quả chuyển đổi PDF"></div>
 
-        <!-- PDF JP → JP TRANSLATION CONTROL BAR -->
+        <!-- PDF JP → VI TRANSLATION CONTROL BAR -->
         <div class="jp2jp-control-bar">
           <div class="jp2jp-controls-left">
-            <span class="jp2jp-label">✨ Dịch Nhật → Nhật:</span>
-            <select id="pdfJp2jpModeSelect" class="jp2jp-select" title="Chọn chế độ diễn giải/dịch Tiếng Nhật"></select>
-            <label class="toggle-wrap small" title="Tự động dịch/chuẩn hóa Tiếng Nhật ngay sau khi chuyển đổi PDF">
-              <input type="checkbox" id="pdfJp2jpAutoToggle" />
+            <span class="jp2jp-label">🌐 Dịch Nhật → Việt:</span>
+            <select id="pdfJp2viModeSelect" class="jp2jp-select" title="Chọn văn phong Dịch thuật Nhật → Việt"></select>
+            <label class="toggle-wrap small" title="Tự động dịch sang Tiếng Việt ngay sau khi xong trang PDF">
+              <input type="checkbox" id="pdfJp2viAutoToggle" />
               <span class="toggle-slider"></span>
-              <span class="toggle-label">⚡ Tự động ngay sau khi xong trang</span>
+              <span class="toggle-label">⚡ Tự động dịch Nhật → Việt</span>
             </label>
           </div>
           <div class="jp2jp-controls-right">
-            <button id="btnRunJp2jpPdf" class="jp2jp-run-btn" title="Thực hiện dịch Nhật → Nhật cho đoạn này">
-              🚀 Dịch JP → JP đoạn này
+            <button id="btnRunJp2viPdf" class="jp2jp-run-btn" title="Thực hiện dịch Nhật → Việt cho đoạn này">
+              🌐 Dịch JP → VI đoạn này
             </button>
-            <button id="btnOpenPdfJp2jpSettings" class="icon-btn" title="Cài đặt Gemini API Key">
+            <button id="btnOpenPdfJp2viSettings" class="icon-btn" title="Cài đặt Gemini API Key">
               ⚙️ API Key
             </button>
           </div>
         </div>
 
-        <!-- PDF JP → JP RESULT SECTION -->
-        <div id="pdfJp2jpResultSection" class="jp2jp-result-section" style="display:none;">
+        <!-- PDF JP → VI RESULT SECTION -->
+        <div id="pdfJp2viResultSection" class="jp2jp-result-section" style="display:none;">
           <div class="jp2jp-result-header">
             <div class="jp2jp-result-title">
-              <span class="panel-badge jp2jp-badge">PDF JP → JP</span>
-              <span>Diễn giải Tiếng Nhật đoạn hiện tại</span>
+              <span class="panel-badge jp2jp-badge">PDF JP → VI</span>
+              <span>Bản dịch Tiếng Việt (Chuẩn ngữ cảnh &amp; xưng hô)</span>
             </div>
-            <div id="pdfJp2jpStatus" class="jp2jp-status"></div>
+            <div id="pdfJp2viStatus" class="jp2jp-status"></div>
           </div>
-          <div id="pdfJp2jpOutputDisplay" class="jp2jp-output-display" aria-live="polite"></div>
+          <div id="pdfJp2viOutputDisplay" class="jp2jp-output-display" aria-live="polite"></div>
         </div>
 
       </div>
@@ -541,16 +522,16 @@
   <!-- TOAST -->
   <div id="toast" class="toast"></div>
 
-  <!-- JP2JP SETTINGS MODAL -->
-  <div id="jp2jpModal" class="modal-overlay">
+  <!-- JP2VI SETTINGS MODAL -->
+  <div id="jp2viModal" class="modal-overlay">
     <div class="modal-container">
       <div class="modal-header">
-        <h3 class="modal-title">⚙️ Cài đặt Dịch thuật Tiếng Nhật → Tiếng Nhật</h3>
-        <button id="btnCloseJp2jpModal" class="modal-close-btn">&times;</button>
+        <h3 class="modal-title">⚙️ Cài đặt Dịch thuật Tiếng Nhật → Tiếng Việt</h3>
+        <button id="btnCloseJp2viModal" class="modal-close-btn">&times;</button>
       </div>
       <div class="modal-body">
-        <p id="jp2jpModalHint" class="modal-hint">
-          Cung cấp Gemini API Key để thực hiện chuyển đổi tiếng Nhật hiện đại (現代語訳), sửa lỗi OCR, thêm Furigana, và tóm tắt.
+        <p id="jp2viModalHint" class="modal-hint">
+          Cung cấp Gemini API Key để thực hiện dịch thuật AI Tiếng Nhật → Tiếng Việt chuyên nghiệp, chú trọng sát ngữ cảnh và xưng hô (私, 僕, 俺, あなた, 君, 先生...).
         </p>
 
         <div class="form-group">
